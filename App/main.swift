@@ -1,6 +1,8 @@
 import Cocoa
 import WebKit
 
+let smoke = CommandLine.arguments.contains("--smoke-test")
+
 struct Reading: Encodable {
     var enabled = false, active = false, busy = false, conflict = false
     var ac: Bool? = nil
@@ -92,6 +94,12 @@ final class Lidline: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
         window.contentMinSize=NSSize(width:625,height:595)
         window.contentView=web
         window.center()
+        if smoke {
+            DispatchQueue.main.asyncAfter(deadline:.now()+25) {
+                print("Timed out waiting for native and WebKit bridge")
+                exit(1)
+            }
+        }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
         web.loadHTMLString(page,baseURL:nil)
@@ -109,7 +117,7 @@ final class Lidline: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
     func userContentController(_ userContentController: WKUserContentController, didReceive event:WKScriptMessage) {
         guard event.frameInfo.isMainFrame, let action=event.body as? String else {return}
         if action=="ready" { ready=true; refresh(); return }
-        guard ready, !updating, action=="install" || action=="remove" else {return}
+        guard !smoke, ready, !updating, action=="install" || action=="remove" else {return}
         let install = action=="install"
         guard last.enabled != install else {return}
         if install && (last.conflict || last.ac != true || (last.battery ?? 0)<15) {return}
@@ -152,6 +160,18 @@ final class Lidline: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
         last.error=message
         guard let data=try? JSONEncoder().encode(last), let json=String(data:data,encoding:.utf8) else {return}
         web.evaluateJavaScript("window.report(\(json))",completionHandler:nil)
+        if smoke {
+            web.evaluateJavaScript("""
+            (document.getElementById('platform').textContent === 'This Mac' &&
+             document.getElementById('simulate').hidden &&
+             document.getElementById('headline').textContent.length > 0 &&
+             document.getElementById('sky').getContext('2d').getImageData(10,10,1,1).data[3] > 0)
+            """) { value, error in
+                guard error == nil, value as? Bool == true else { exit(2) }
+                print("Native window, local readings and WebKit panel loaded.")
+                exit(0)
+            }
+        }
     }
 }
 let app=NSApplication.shared
