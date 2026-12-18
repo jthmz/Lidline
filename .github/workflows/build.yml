@@ -1,0 +1,21 @@
+name: Build Lidline
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Simulate power changes and check the installer
+        run: python3 Tests/check.py
+      - name: Compile and verify Apple silicon app
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lidline-macOS-Apple-Silicon
+          path: build/Lidline-arm64.zip
+          if-no-files-found: error

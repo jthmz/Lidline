@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Lidline</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101321;color:#f5f3fd;font:15px/1.44 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:dark}
+main{max-width:890px;padding:0 28px 16px;margin:auto}button{cursor:pointer;color:inherit;font:inherit;background:none;border:0;padding:0}button:focus-visible{outline:3px solid #b2a6ff;outline-offset:4px}button:disabled{cursor:wait;opacity:.62}
+header,footer,.row,.brand,.group,.signal,.controls{display:flex;align-items:center}header,footer,.row{justify-content:space-between;gap:10px}header{height:79px}.brand{font-weight:650;letter-spacing:-1px;font-size:24px;gap:10px}.logo{width:38px;height:38px}.group{gap:14px}.tag{font:600 11px ui-monospace,Consolas,monospace;letter-spacing:1.4px;text-transform:uppercase;color:#a8afca}.help{border:1px solid #454963;border-radius:50%;font-size:15px;font-weight:600;color:#b9c0dc;width:28px;height:28px}.help:hover{background:#292f4d}
+.scene{height:238px;overflow:hidden;border-radius:21px;position:relative;isolation:isolate;background:#202441;border:1px solid #373954}
+canvas{width:100%;height:100%;position:absolute;inset:0;z-index:-2}
+.scene:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#11142bea 0%,#1417339a 40%,transparent 73%)}
+.caption{padding:34px 30px}.signal{font:650 11px ui-monospace,Consolas,monospace;letter-spacing:1.7px;text-transform:uppercase;gap:9px;color:#96f1d9}
+.signal:before,.dot:before{content:"";display:inline-block;width:8px;height:8px;border-radius:100%;background:currentColor;box-shadow:0 0 12px currentColor}.warn{color:#ffbd8b!important}
+h1{font-size:clamp(32px,5.1vw,45px);letter-spacing:-1.9px;line-height:1.1;margin:16px 0 10px;font-weight:620}
+p{margin:0;color:#b4b9d2;font-size:14px}.caption p{max-width:305px;color:#e0dff1;font-size:15px;text-shadow:0 1px 6px #131329}
+.box{border-radius:17px;background:#191d30;border:1px solid #2b3046;margin-top:15px;padding:20px 23px}.row h2{font-size:18px;letter-spacing:-.4px;margin:0 0 4px;font-weight:600}
+.switch{position:relative;border-radius:24px;background:#474b69;height:32px;flex:0 0 57px;margin-left:12px}.switch:before{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:white;transition:transform .18s}.switch[aria-checked=true]{background:#91edd2}.switch[aria-checked=true]:before{transform:translateX(25px);background:#11172a}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.metric{padding:15px 17px;background:#191d30;border-radius:15px;border:1px solid #2b3046}.metric span{display:flex;align-items:center;gap:8px;color:#b9bdd2;font-size:13px}.metric svg,.line{width:19px;height:19px;fill:none;stroke:#bda8ff;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;flex:none}.metric b{display:block;margin-top:6px;font-weight:570;font-size:19px;letter-spacing:-.5px}
+footer{color:#999fbc;font-size:12px;margin:18px 0 4px}.link{color:#c5b5ff;font-weight:550;font-size:13px}.link:hover{text-decoration:underline}.controls{gap:6px;flex-wrap:wrap}.controls button,.pill{background:#292d46;padding:7px 13px;font-weight:500;font-size:13px;border-radius:9px}.pill{color:#e0daff;white-space:nowrap}.controls button:hover,.pill:hover{background:#383d5f}
+.dot{display:flex;align-items:center;gap:8px;color:#91edd2;font-size:13px}.machine+.machine{border-top:1px solid #343854;padding-top:18px;margin-top:18px}.machine h2{margin-bottom:1px}.machine svg{width:30px;height:30px}.machine .group{gap:16px}.quiet{font-size:13px;color:#a1a7c3;display:flex;gap:8px;align-items:center;margin-top:16px}
+dialog{width:min(425px,92vw);background:#1b2034;color:inherit;padding:26px;border:1px solid #404663;border-radius:22px;box-shadow:0 20px 70px #060915aa}dialog::backdrop{background:#060916b9;backdrop-filter:blur(6px)}dialog h2{margin:0;font-size:21px}dialog p{margin:14px 0;line-height:1.65}dialog button{width:100%;margin-top:6px;background:#98ebd5;color:#14162b;border-radius:10px;padding:10px;font-weight:600}
+[hidden]{display:none!important}#error{color:#ffc28e;margin-top:10px}
+@media(max-width:575px){main{padding:0 14px 15px}header{height:68px}.caption{padding:24px 17px}.caption p{max-width:62%;font-size:14px}.scene{height:218px}.box{padding:16px}.grid{gap:6px}.metric{padding:12px 9px}.metric b{font-size:15px}.metric span{gap:4px;font-size:11px}.metric svg{width:14px}.machine .group{gap:8px}.machine svg{display:none}.tag{font-size:10px}.brand{font-size:21px}.group{gap:7px}.pill{font-size:12px;padding:6px 8px}.row p{font-size:12px}footer{flex-wrap:wrap}.machine h2{font-size:16px}}
+@media(min-height:730px) and (min-width:650px){main{padding-top:clamp(0px,calc((100vh - 720px)*.32),100px)}.scene{height:clamp(240px,32vh,295px)}.caption{padding-top:50px}.box{margin-top:22px;padding:28px}.machine+.machine{padding-top:25px;margin-top:25px}}
+</style></head>
+<body><main>
+<header><div class="brand"><svg class="logo" id="logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="d" x2="0.2" y2="1"><stop stop-color="#8f83ef"/><stop offset="1" stop-color="#46419b"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#d)"/><path d="M35 10a14 14 0 1 0 11 19A15 15 0 0 1 35 10" fill="#ffdfae"/><path fill="#fff5ec" d="M49 9l1.7 5L56 16l-5.3 1.8L49 23l-1.8-5.2L42 16l5.2-2z"/><path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" d="M11 48h42M14 40l31-8"/></svg>Lidline</div>
+<div class="group"><span id="platform" class="tag">Preview</span><button class="help" id="help" aria-label="How Lidline works">?</button></div></header>
+<section class="scene"><canvas id="sky" aria-hidden="true"></canvas><div class="caption" aria-live="polite"><div id="eyebrow" class="signal"></div><h1 id="headline"></h1><p id="detail"></p></div></section>
+<section id="local">
+<div class="box row"><div><h2>Closed-lid mode</h2><p id="switchNote">Keep this Mac awake while plugged in.</p></div><button role="switch" class="switch" aria-checked="false" aria-label="Closed-lid mode" id="toggle"></button></div>
+<div class="grid">
+<div class="metric"><span><svg viewBox="0 0 24 24"><path d="M14 2 5 14h6l-1 8 9-13h-6z"/></svg>Power</span><b id="power"></b></div>
+<div class="metric"><span><svg viewBox="0 0 24 24"><rect x="2" y="6" width="17" height="12" rx="2"/><path d="M22 10v4M5 9v6m3-6v6m3-6v6"/></svg>Battery</span><b id="battery"></b></div>
+<div class="metric"><span><svg viewBox="0 0 24 24"><path d="M2 18h20M4 14l14-8"/></svg>Lid</span><b id="lid"></b></div></div>
+<div class="quiet"><svg class="line" viewBox="0 0 24 24"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6"/></svg>Normal sleep returns on battery or below 15% charge.</div>
+</section>
+<section id="fleet" hidden><div class="box" id="machines"></div><p class="quiet">Connection checks only. Power settings are controlled on each Mac.</p></section>
+<p id="error" role="alert" hidden></p>
+<footer><div class="controls" id="simulate"><button id="unplug">Unplug</button><button id="flip">Open lid</button><button id="drain">Low battery</button></div><div id="foot"></div><button id="other" class="pill" hidden></button></footer>
+<dialog id="modal"><h2>How Lidline works</h2><p id="about"></p><p>Lock the screen before closing the lid. Keep the Mac on a hard, ventilated surface. Switch closed-lid mode off before carrying it in a bag.</p><p>Turning the switch off removes the helper and restores normal sleep. Do this before deleting the app.</p><button id="dismiss">Got it</button></dialog>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+function landscape(){
+ const canvas=$('sky'),g=canvas.getContext('2d'),w=840,h=250;
+ canvas.width=w*2;canvas.height=h*2;g.scale(2,2);
+ let seed=144;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ const grad=g.createLinearGradient(0,0,0,h);
+ ['#202451','#47418d','#a870ac','#ffaf89','#634679','#242447'].forEach((c,i)=>grad.addColorStop([0,.28,.53,.635,.74,1][i],c));
+ g.fillStyle=grad;g.fillRect(0,0,w,h);
+ function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ for(let i=0;i<152;i++){let x=rand()*w,y=rand()*125,r=rand();dot(x,y,.35+r*.7,'rgba(255,245,223,'+(.25+r*.65)+')')}
+ for(const [x,y] of [[492,29],[554,72],[749,39],[367,83],[706,102]]){
+  g.fillStyle='#fff2cc';g.beginPath();for(let k=0;k<8;k++){let a=k*Math.PI/4,r=k%2?1:4;g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a)*1.4)}g.fill()
+ }
+ const halo=g.createRadialGradient(642,81,12,642,81,101);halo.addColorStop(0,'#ffce9488');halo.addColorStop(1,'#ffae7700');g.fillStyle=halo;g.fillRect(530,0,232,194);
+ g.fillStyle='#ffe5b2';g.beginPath();g.arc(640,80,39,-.4,4.31);g.arc(655,63,35,3.72,1.1,true);g.fill();
+ for(let i=0;i<48;i++){g.fillStyle='#ffdbbf24';g.fillRect(rand()*w,105+rand()*55,8+rand()*70,.35+rand())}
+ function ridge(points,color,end){
+  g.fillStyle=color;g.beginPath();g.moveTo(0,end);for(let i=1;i<points.length;i++){
+   const [x0,y0]=points[i-1],[x1,y1]=points[i];
+   for(let x=x0;x<x1;x+=2){let t=(x-x0)/(x1-x0);g.lineTo(x,y0+t*(y1-y0)+rand()*2)}
+  }g.lineTo(w,end);g.fill()
+ }
+ ridge([[0,60],[250,142],[405,99],[455,129],[502,100],[573,146],[630,134],[667,151],[745,87],[786,120],[840,74]],'#594677',164);
+ ridge([[0,100],[380,104],[513,148],[587,160],[654,162],[766,124],[840,111]],'#3c3764',166);
+ for(let i=0;i<450;i++){const y=166+rand()*86,x=rand()*w;g.fillStyle=Math.abs(x-640)<13+(y-166)*.45?'#ffcb9c66':'#bba3ef38';g.fillRect(x,y,1+rand()*30,rand()*1.2)}
+ function pine(x,y,s,c){
+  g.fillStyle=c;g.fillRect(x-s*.014,y-s,s*.028,s);
+  for(let i=1;i<9;i++){const a=i*s*.022+1,b=y-s+i*s*.11;
+   g.beginPath();g.moveTo(x,b-s*.2);g.lineTo(x+a,b);g.lineTo(x,b-s*.03);g.lineTo(x-a,b);g.fill()}
+ }
+ for(let i=0;i<245;i++){let x=rand()*840;let k=Math.min(1,Math.abs(x-622)/150);pine(x,168,4+rand()*k*40,'#302c55')}
+ ridge([[0,130],[390,134],[506,166],[590,173],[590,180],[0,180]],'#282543',178);
+ g.fillStyle='#1a1d39';g.beginPath();g.moveTo(840,160);g.lineTo(687,190);g.lineTo(840,204);g.fill();
+ for(let i=0;i<48;i++){let x=716+rand()*130;pine(x,188-(x-716)*.12,12+rand()*(x-703)*.76,'#1a1d39')}
+ for(let i=0;i<40;i++){let x=362+rand()*153;pine(x,204,15+rand()*(520-x)*.67,'#191c38')}
+ ridge([[0,168],[380,178],[468,191],[568,213],[625,253],[735,228],[840,193]],'#141831',260);
+ pine(806,236,148,'#11152b');pine(774,241,102,'#141831');pine(401,230,142,'#151832');
+}
+landscape();
+const native=window.webkit?.messageHandlers?.lidline;
+const windowsApp=location.hostname==='127.0.0.1'&&location.pathname.startsWith('/companion/');
+let fleet=windowsApp,demo=!native,state={enabled:demo,active:demo,ac:demo?true:null,battery:demo?86:null,closed:demo?true:null,busy:false,conflict:false};
+function txt(id,v){$(id).textContent=v}
+function hero(a,b,c,warn){txt('eyebrow',a);txt('headline',b);txt('detail',c);$('eyebrow').classList.toggle('warn',warn)}
+function draw(){
+ let s=state; $('local').hidden=fleet;$('fleet').hidden=!fleet;$('simulate').hidden=!demo||fleet;
+ $('other').hidden=!windowsApp;txt('other',fleet?'Try Mac interface':'Back to live Macs');
+ txt('platform',fleet?'Windows companion':demo?'Interactive preview':'This Mac');
+ if(fleet){showFleet();return}
+ txt('power',s.ac===null?'Unknown':s.ac?'Plugged in':'Battery');
+ txt('battery',s.battery===null?'Unknown':s.battery+'%');txt('lid',s.closed===null?'Unknown':s.closed?'Closed':'Open');
+ $('toggle').setAttribute('aria-checked',String(s.enabled));
+ $('toggle').disabled=s.busy||(!s.enabled&&(s.ac!==true||s.battery<15||s.conflict));
+ txt('switchNote',s.busy?'Waiting for macOS…':s.enabled?'Keep this Mac awake while plugged in.':s.conflict?'Another power override is active.':!s.ac||s.battery<15?'Connect power and charge to 15% to enable.':'Turn on to install the power helper.');
+ if(s.conflict)hero('Check settings','Sleep override','Another tool is managing sleep. Turn it off before enabling Lidline.',true);
+ else if(!s.enabled)hero('Mode off','Normal sleep','Your Mac follows its usual sleep settings.',true);
+ else if(s.ac!==true||s.battery===null||s.battery<15)hero(s.override?'Check power':'Protection active',s.override?'Check sleep':'Normal sleep',s.override?'The sleep override is still on. Check again before carrying this Mac.':'Closed-lid mode resumes on power at 15% charge or higher.',true);
+ else if(s.active)hero('Mode active','Awake on power',s.closed?'Your lid is closed. Your Mac is still working.':'You can close the lid and keep your Mac working.',false);
+ else hero('Check helper','Waiting for power','Sleep prevention is unconfirmed. Keep your lid open.',true);
+ txt('foot',demo?'Simulated readings':'Lidline  ·  0.1.0');
+}
+let nodes=[];
+function showFleet(){
+ let count=nodes.filter(n=>n.online).length;
+ hero(!nodes.length?'Checking':count===2?'Both connected':'Checking connections',!nodes.length?'Finding your Macs':count===2?'Both Macs online':count===1?'One Mac online':'No Macs online','Live checks of the local model servers. Lid position is unavailable from this PC.',count!==2);
+ $('machines').replaceChildren();
+ for(let node of nodes){
+  const div=document.createElement('div');div.className='row machine';
+  div.innerHTML='<div class="group"><svg class="line" viewBox="0 0 32 32"><rect x="5" y="6" width="22" height="16" rx="2"/><path d="M2 24h28l-2 2H4z"/></svg><div><h2></h2><p></p></div></div><span class="dot"></span>';
+  div.querySelector('h2').textContent=node.name;div.querySelector('p').textContent=node.model;
+  div.querySelector('span').textContent=node.online?'Online':'Unavailable';div.querySelector('span').classList.toggle('warn',!node.online);$('machines').append(div)
+ }
+ txt('foot','Checked '+new Date().toLocaleTimeString());
+}
+async function poll(){try{const r=await fetch('status',{cache:'no-store'});if(!r.ok)throw Error();nodes=await r.json()}catch{nodes=[]}if(fleet)draw();setTimeout(poll,4500)}
+$('other').onclick=()=>{fleet=!fleet;draw()};
+$('toggle').onclick=()=>{if(native){native.postMessage(state.enabled?'remove':'install');return}state.enabled=!state.enabled;draw()};
+$('unplug').onclick=()=>{state.ac=!state.ac;txt('unplug',state.ac?'Unplug':'Plug in');draw()};
+$('flip').onclick=()=>{state.closed=!state.closed;txt('flip',state.closed?'Open lid':'Close lid');draw()};
+$('drain').onclick=()=>{state.battery=state.battery<15?86:12;txt('drain',state.battery<15?'Recharge':'Low battery');draw()};
+$('help').onclick=()=>{txt('about',(demo?'The Mac controls in this preview are simulated. ':'')+'On macOS, one administrator approval installs a local helper. It checks power every three seconds and changes the system-wide sleep setting, even after you quit Lidline. Display sleep and locking stay available.');$('modal').showModal()};
+$('dismiss').onclick=()=>$('modal').close();
+window.report=s=>{if(native){state={ac:null,battery:null,closed:null,...s};txt('error',s.error||'');$('error').hidden=!s.error;draw()}};
+draw();if(windowsApp)poll();if(native)native.postMessage('ready');
+</script></body></html>
