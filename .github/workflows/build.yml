@@ -16,8 +16,12 @@ jobs:
         run: bash build.sh
       - name: Exercise native UI without installing the power helper
         run: build/Lidline.app/Contents/MacOS/Lidline --smoke-test
+      - name: Build, mount and verify the disk image
+        run: bash Packaging/dmg.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Lidline-macOS-Apple-Silicon
-          path: build/Lidline-arm64.zip
+          path: |
+            build/Lidline-arm64.zip
+            build/Lidline-arm64.dmg
           if-no-files-found: error

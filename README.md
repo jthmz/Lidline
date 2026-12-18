@@ -1,80 +1,63 @@
+![Lidline · Close the lid. Keep the job running.](Docs/lidline.png)
+
 # Lidline
 
-**Keep an Apple silicon MacBook awake on its charger, even with the lid closed.** Unplug it and normal sleep returns. The display can still go dark.
+**Created by Joe Martin** · Apple silicon MacBooks · macOS 13 or later
 
-[![Build Lidline](https://github.com/jthmz/Lidline/actions/workflows/build.yml/badge.svg)](https://github.com/jthmz/Lidline/actions/workflows/build.yml)
+Keep a local model, build or render running when you close your MacBook on charger power. Unplug it and Lidline restores normal sleep. You can run it with just the charger, without a dummy HDMI plug or external display.
 
-![Lidline interface with simulated readings for a plugged-in MacBook at 86% charge](Docs/panel.png)
+> [!WARNING]
+> **0.1.0 Preview 1 is not Apple-notarized.** The app has an ad hoc signature only. macOS may block a downloaded copy. If that happens, [build from source](#build-from-source) or wait for a notarized release.
 
-## Try the interface
+**[Download the Mac DMG](https://github.com/jthmz/Lidline/releases/download/v0.1.0-preview.1/Lidline-0.1.0-preview.1-macOS-arm64.dmg)** · [Release notes and checksums](https://github.com/jthmz/Lidline/releases/tag/v0.1.0-preview.1) · [Wiki](https://github.com/jthmz/Lidline/wiki) · [Windows companion](https://github.com/jthmz/Lidline/wiki/Windows-companion)
 
-Open [App/panel.html](App/panel.html) locally in a browser. Use the controls to simulate unplugging, low battery and lid movement. The browser preview never changes power settings.
+![Lidline showing Awake on power with simulated charger, battery and lid readings](Docs/panel.png)
 
-## First launch
+## Your first minute
 
-The setup guide checks charger status and battery level, asks before installing anything, and walks through a lid test. Use **Setup** any time to replay it. The browser preview has the same guide with simulated data.
+1. Open the DMG, drag **Lidline** to **Applications**, then launch it from Applications.
+2. Connect power and charge to at least 15%. Open **Setup**, review **Closed-lid mode** and approve installation in the macOS administrator prompt.
+3. Wait for **Awake on power**. Lock with **Control–Command–Q**, then close the lid. After one minute, check that your job is still progressing from a second device.
+4. Before travelling, switch the mode **off** and approve removal. Deleting the app alone leaves the helper running.
 
-![Lidline setup guide using example readings](Docs/guide.png)
+Keep the Mac on a hard, ventilated surface. **Never pack it away with the override active.** Lidline uses power behavior outside [Apple’s documented external-display setup](https://support.apple.com/en-us/102501). Repeat the [lid test](https://github.com/jthmz/Lidline/wiki/First-run) after macOS updates.
 
-## Optional Windows companion
+<details>
+<summary>See the guided setup and try the controls without installing anything</summary>
 
-For Macs running Ollama, use Python 3.10 or later on Windows and run this from the checkout.
+![Lidline setup with example readings](Docs/guide.png)
 
-```powershell
-python Windows/companion.py
-```
+Open a local copy of [App/panel.html](App/panel.html) in a browser. Try unplugging, low charge and lid changes. This simulation cannot change system settings.
 
-The companion opens a local dashboard, checks loopback ports 11435 and 11436, and lists the first available model on each. If you need a link, choose **Setup** and follow the SSH instructions. Use the Remote Login address from the Mac. Verify the fingerprint on that Mac before trusting the connection. Run each command in its own terminal. The companion never runs the generated commands or stores passwords. Keep the terminal windows open.
+</details>
 
-A successful check confirms that the local endpoint lists a model. The Windows companion cannot verify a physical lid position, authenticate the remote computer on your behalf or install the Mac helper. Its **Try Mac interface** controls are simulated.
+## When does the Mac sleep?
 
-## Build and run on your Mac
+| While the helper is installed | What happens |
+| --- | --- |
+| Plugged in at 15% or above | Prevents system sleep for every user, even with the lid open |
+| Lid closes during active mode | Requests display sleep once, which may affect external monitors |
+| Unplugged, below 15% or power reading unavailable | Restores normal sleep policy on the next check |
+| You quit the app | The helper continues checking every three seconds |
 
-This is an early developer build for Apple silicon running macOS 13 or later. Use Xcode Command Line Tools and Python 3. The app uses AppKit, WebKit and built-in macOS power tools.
+Normal sleep policy lets macOS decide when to sleep. Other utilities, crashes and power changes can delay sleep. Keep screen locking enabled. [Power and privacy](https://github.com/jthmz/Lidline/wiki/Power-and-privacy) · [Troubleshooting and removal](https://github.com/jthmz/Lidline/wiki/Recovery)
+
+## Optional Windows dashboard
+
+Check up to two Macs running Ollama over existing SSH tunnels. The companion shows model availability and walks you through creating a connection. It cannot read the physical lid or change Mac power settings. [Set up the Windows companion](https://github.com/jthmz/Lidline/wiki/Windows-companion).
+
+## Build from source
+
+On an Apple silicon Mac with Xcode Command Line Tools and Python 3, build the same preview locally.
 
 ```sh
-git clone https://github.com/jthmz/Lidline.git
+git clone --branch v0.1.0-preview.1 --depth 1 https://github.com/jthmz/Lidline.git
 cd Lidline
 python3 Tests/check.py
 bash build.sh
 open build/Lidline.app
 ```
 
-The build creates an ad hoc signed app and `build/Lidline-arm64.zip`. It has no Developer ID signature or Apple notarization. macOS may block a downloaded copy. Building locally is recommended.
+Run `bash Packaging/dmg.sh` to create and verify a local disk image. For a code walkthrough, see [Build and verification](https://github.com/jthmz/Lidline/wiki/Build-and-verification).
 
-1. Connect your charger and check that the battery is at least 15%.
-2. Open Lidline and turn on **Closed-lid mode**. Review the confirmation and approve the macOS administrator prompt.
-3. Wait for **Awake on power**. Lock your screen and close the lid. Check your remote session from another device before relying on it.
-4. To uninstall, turn off **Closed-lid mode** and approve removal. Then delete the app.
-
-## Power policy
-
-| Condition | Behavior |
-| --- | --- |
-| AC power, battery at 15% or higher | Prevent system sleep, including while the lid is open |
-| On battery, below 15%, or unreadable power source | Restore normal system sleep |
-| Lid closes during active mode | Ask macOS to sleep the displays once |
-| App quits | The helper keeps checking power |
-| Mode switched off | Remove the helper and clear its override |
-
-The helper checks power every three seconds and reconciles the system setting periodically. It uses a **system-wide** override affecting every user. It can interfere with manual sleep and other sleep utilities. Display sleep can affect an external monitor too. Keep screen locking enabled and use a ventilated surface. **Disable the helper before carrying a closed Mac in a bag.** A crash, power transition or forced shutdown can delay restoration. A sleeping Mac may require opening the lid to wake.
-
-## Recovery
-
-If the UI is unavailable, open the lid and run the included removal script from the checkout.
-
-```sh
-sudo /bin/sh Power/remove.sh
-pmset -g
-```
-
-If the helper is already gone and its sleep override remains, inspect other power utilities first. To clear the system-wide override manually, run `sudo pmset -a disablesleep 0`.
-
-## Under the hood
-
-- [Power/monitor.sh](Power/monitor.sh) runs inside a root-owned launchd property list at `/Library/LaunchDaemons/app.lidline.power.plist`. It needs no network connections or input simulation.
-- [Power/install.in](Power/install.in) checks for an existing override, installs the helper and checks activation. It rolls back if verification fails.
-- [App/main.swift](App/main.swift) reads local power and lid information. Only the embedded installation and removal scripts can request administrator authorization, after a native confirmation. The app receives no password.
-- [Tests/check.py](Tests/check.py) substitutes simulated readings for the power tools. CI checks transitions, builds the app and verifies its ad hoc signature. The tests cannot certify lid behavior on every Mac or macOS update.
-
-The closed-lid approach relies on macOS behavior outside Apple's [documented external-display setup](https://support.apple.com/en-us/102501). Read [Apple’s ventilation guidance](https://support.apple.com/en-us/102336) before using a closed laptop for sustained work.
+[![Build Lidline](https://github.com/jthmz/Lidline/actions/workflows/build.yml/badge.svg)](https://github.com/jthmz/Lidline/actions/workflows/build.yml) · [Report a problem](https://github.com/jthmz/Lidline/issues)
