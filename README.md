@@ -10,6 +10,24 @@
 
 Open [App/panel.html](App/panel.html) locally in a browser. Use the controls to simulate unplugging, low battery and lid movement. The browser preview never changes power settings.
 
+## First launch
+
+The setup guide checks charger status and battery level, asks before installing anything, and walks through a lid test. Use **Setup** any time to replay it. The browser preview has the same guide with simulated data.
+
+![Lidline setup guide using example readings](Docs/guide.png)
+
+## Optional Windows companion
+
+For Macs running Ollama, use Python 3.10 or later on Windows and run this from the checkout.
+
+```powershell
+python Windows/companion.py
+```
+
+The companion opens a local dashboard, checks loopback ports 11435 and 11436, and lists the first available model on each. If you need a link, choose **Setup** and follow the SSH instructions. Use the Remote Login address from the Mac. Verify the fingerprint on that Mac before trusting the connection. Run each command in its own terminal. The companion never runs the generated commands or stores passwords. Keep the terminal windows open.
+
+A successful check confirms that the local endpoint lists a model. The Windows companion cannot verify a physical lid position, authenticate the remote computer on your behalf or install the Mac helper. Its **Try Mac interface** controls are simulated.
+
 ## Build and run on your Mac
 
 This is an early developer build for Apple silicon running macOS 13 or later. Use Xcode Command Line Tools and Python 3. The app uses AppKit, WebKit and built-in macOS power tools.

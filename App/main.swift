@@ -9,9 +9,10 @@ struct Reading: Encodable {
     var closed: Bool? = nil
     var battery: Int? = nil
     var sleepOverride = false
+    var welcomed = UserDefaults.standard.bool(forKey: "welcomed")
     var error = ""
     enum CodingKeys: String, CodingKey {
-        case enabled, active, busy, conflict, ac, closed, battery, error
+        case enabled, active, busy, conflict, ac, closed, battery, error, welcomed
         case sleepOverride = "override"
     }
 }
@@ -117,6 +118,7 @@ final class Lidline: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WK
     func userContentController(_ userContentController: WKUserContentController, didReceive event:WKScriptMessage) {
         guard event.frameInfo.isMainFrame, let action=event.body as? String else {return}
         if action=="ready" { ready=true; refresh(); return }
+        if action=="welcomed" && !smoke { UserDefaults.standard.set(true,forKey:"welcomed"); return }
         guard !smoke, ready, !updating, action=="install" || action=="remove" else {return}
         let install = action=="install"
         guard last.enabled != install else {return}

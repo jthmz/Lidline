@@ -40,7 +40,42 @@ dialog{width:min(425px,92vw);background:#1b2034;color:inherit;padding:26px;borde
 <p id="error" role="alert" hidden></p>
 <footer><div class="controls" id="simulate"><button id="unplug">Unplug</button><button id="flip">Open lid</button><button id="drain">Low battery</button></div><div id="foot"></div><button id="other" class="pill" hidden></button></footer>
 <dialog id="modal"><h2>How Lidline works</h2><p id="about"></p><p>Lock the screen before closing the lid. Keep the Mac on a hard, ventilated surface. Switch closed-lid mode off before carrying it in a bag.</p><p>Turning the switch off removes the helper and restores normal sleep. Do this before deleting the app.</p><button id="dismiss">Got it</button></dialog>
-</main><script>
+</main><style>
+#setup{padding:5px 11px;font-size:13px;color:#eadfff;border-radius:9px;border:1px solid #464663}
+#guide{padding:0;max-height:92vh;width:min(516px,94vw);border-color:#4c4d69;background:#1b1e33;box-shadow:0 25px 100px #030413af}
+#guide::backdrop{background:#070918ad;backdrop-filter:blur(5px)}
+#inside{padding:26px}#guide h2{font-size:26px;letter-spacing:-.8px;line-height:1.18;margin:15px 0 12px}
+#guide p{margin:9px 0;line-height:1.5;color:#c4c6d9}#guide .row{gap:12px}
+#guide .tag{color:#bfb4ff}#stage{margin:17px 0 12px;display:flex;gap:6px}
+#stage i{height:4px;flex:1;border-radius:4px;background:#40455f}#stage i.past{background:#ac9cf3}
+#guide #skip,#guide #back,#guide #retry{width:auto;background:none;color:#c4b6ff;font-weight:550;padding:6px 0;font-size:14px;margin:0}
+#guide #skip{color:#d1d3e1;font-size:13px}#guide #proceed{width:auto;font-size:14px;min-width:128px;padding:11px 17px}
+#guide .checkline{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:13px 0;gap:10px}
+#guide .checkline+.checkline{border-top:1px solid #33374c}
+#guide .checkline strong{font-weight:550;color:#a2edd8;text-align:right}
+#result{padding:2px 16px;background:#131629;border-radius:12px;margin:16px 0 6px}
+#guide input,#guide select{font:inherit;background:#121529;color:white;border:1px solid #474866;border-radius:6px;padding:9px;min-width:0}
+#guide input{flex:1}#guide #command{font:13px/1.55 ui-monospace,Consolas,monospace;color:#aff6db;background:#0e1122;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px;border-radius:9px;user-select:all}
+#guide #notice{color:#ffcea2;font-size:13px}
+#guide #nav{border-top:1px solid #343850;margin-top:18px;padding-top:12px}
+@media(max-width:575px){#platform{display:none}#inside{padding:20px}}
+</style>
+<dialog id="guide" aria-labelledby="gtitle"><div id="inside">
+<div class="row"><span class="tag" id="step"></span><button id="skip">Skip setup</button></div>
+<div id="stage"><i></i><i></i><i></i></div>
+<h2 id="gtitle"></h2><p id="gbody"></p>
+<div id="result" aria-live="polite"></div>
+<div id="extra" hidden>
+<p>On the Mac, enable Remote Login for your account under General â†’ Sharing. Start Ollama there. Enter your Mac login below to prepare a command for Windows Terminal.</p>
+<div class="row"><select aria-label="Choose Mac" id="which"><option value="11435">Mac 1</option><option value="11436">Mac 2</option></select><input id="account" placeholder="alex@MacBook.local" autocomplete="off" spellcheck="false" aria-label="Mac login and local address"></div>
+<pre id="command"></pre>
+<p>Check the SSH fingerprint on the Mac before accepting it. Enter passwords only in Terminal. Keep the terminal open while using this link.</p>
+</div>
+<p id="notice"></p>
+<button id="retry" hidden>Recheck connections</button>
+<div class="row" id="nav"><button id="back">Back</button><button id="proceed" autofocus>Continue</button></div>
+</div></dialog>
+<script>
 'use strict';
 const $=id=>document.getElementById(id);
 function landscape(){
@@ -116,7 +151,7 @@ function showFleet(){
  }
  txt('foot','Checked '+new Date().toLocaleTimeString());
 }
-async function poll(){try{const r=await fetch('status',{cache:'no-store'});if(!r.ok)throw Error();nodes=await r.json()}catch{nodes=[]}if(fleet)draw();setTimeout(poll,4500)}
+async function poll(){try{const r=await fetch('status',{cache:'no-store'});if(!r.ok)throw Error();nodes=await r.json()}catch{nodes=[]}if(fleet){draw();syncGuide()}setTimeout(poll,4500)}
 $('other').onclick=()=>{fleet=!fleet;draw()};
 $('toggle').onclick=()=>{if(native){native.postMessage(state.enabled?'remove':'install');return}state.enabled=!state.enabled;draw()};
 $('unplug').onclick=()=>{state.ac=!state.ac;txt('unplug',state.ac?'Unplug':'Plug in');draw()};
@@ -124,6 +159,95 @@ $('flip').onclick=()=>{state.closed=!state.closed;txt('flip',state.closed?'Open 
 $('drain').onclick=()=>{state.battery=state.battery<15?86:12;txt('drain',state.battery<15?'Recharge':'Low battery');draw()};
 $('help').onclick=()=>{txt('about',(demo?'The Mac controls in this preview are simulated. ':'')+'On macOS, one administrator approval installs a local helper. It checks power every three seconds and changes the system-wide sleep setting, even after you quit Lidline. Display sleep and locking stay available.');$('modal').showModal()};
 $('dismiss').onclick=()=>$('modal').close();
-window.report=s=>{if(native){state={ac:null,battery:null,closed:null,...s};txt('error',s.error||'');$('error').hidden=!s.error;draw()}};
+window.report=s=>{if(native){state={ac:null,battery:null,closed:null,...s};txt('error',s.error||'');$('error').hidden=!s.error;draw();syncGuide()}};
+let step=0,autoShown=false,waitingForHelper=false,manual=false;
+const setup=document.createElement('button');setup.id='setup';setup.textContent='Setup';$('help').before(setup);
+function item(label,value,ok){
+ const div=document.createElement('div');div.className='checkline';
+ const b=document.createElement('strong');b.textContent=value;if(!ok)b.className='warn';div.append(document.createTextNode(label),b);return div
+}
+function prepare(){
+ const account=$('account').value.trim();
+ const match=/^([a-zA-Z_][a-zA-Z0-9_-]{0,31})@([a-zA-Z0-9.-]+)$/.exec(account);
+ let valid=false;
+ if(match){
+   const a=match[2].toLowerCase(),ip=a.split('.');
+   valid=/^[a-z0-9][a-z0-9-]{0,62}\.local$/.test(a)||(ip.length===4&&ip.every(x=>/^(0|[1-9]\d{0,2})$/.test(x)&&+x<=255)&&(ip[0]==='10'||ip[0]==='192'&&ip[1]==='168'||ip[0]==='172'&&+ip[1]>=16&&+ip[1]<=31))
+ }
+ txt('command',valid?'ssh -a -x -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -L 127.0.0.1:'+$('which').value+':127.0.0.1:11434 '+account:'Use your Mac username and a .local name or private IPv4 address.');
+}
+$('account').oninput=prepare;$('which').onchange=prepare;
+function walk(){
+ const s=state,ok=s.ac===true&&s.battery>=15&&!s.conflict,have=nodes.filter(n=>n.online).length;
+ $('proceed').disabled=false;
+ $('back').style.visibility=step?'visible':'hidden';
+ $('extra').hidden=true;$('retry').hidden=true;
+ txt('skip',step===2?'Close':'Skip setup');
+ txt('step',(fleet?'Windows':demo?'Mac preview':'Mac setup')+'   /   '+(step+1)+' of 3');
+ [...$('stage').children].forEach((e,i)=>e.classList.toggle('past',i<=step));
+ function view(title,body,notice,btn,rows){
+  txt('gtitle',title);txt('gbody',body);txt('notice',notice);$('notice').style.color=(fleet&&nodes.some(n=>n.online)&&step===0)?'#a2edd8':'';txt('proceed',btn);
+  $('result').replaceChildren(...rows);$('result').hidden=!rows.length;
+ }
+ if(fleet){
+   const list=nodes.map(n=>item(n.name,n.online?'Model available':n.reason||'Unavailable',n.online));
+   if(step===0){
+    view('Check your Macs','Check up to two Ollama connections on this PC. Your Mac can run Lidline on its own.',have?'Connected Macs need no new passwords.':'Keep each Mac powered and connected to your home network.',have?'Review links':'Set up a link',list)
+   }else if(step===1){
+    const explain=!have||manual;
+    view(explain?'Connect a Mac':'Your existing links',explain?'Use one local port for each Mac. This page only prepares the command.':'The companion reads model availability through your existing local connections. It never asks for your password.',explain?'':'Your current links must remain open. If you already use a connection manager, keep it running.',have?'Test with the lid closed':'Check again',explain?[]:nodes.map((n,i)=>item(n.name+'  ·  '+(i+1),n.online?'Online':n.reason||'Offline',n.online)));
+    $('extra').hidden=!explain;
+    $('retry').hidden=false;txt('retry',explain?'Recheck connections':'Show manual setup')
+    if(explain)prepare()
+   }else{
+    view('Check one lid at a time','Enable closed-lid mode on the Mac first. Lock it, close the lid and wait one minute. Check here that its model stays available.', 'A green check confirms an Ollama connection. The Windows app cannot read the physical lid sensor.','Open dashboard',list);
+    $('retry').hidden=false;txt('retry','Recheck connections')
+   }
+ }else if(step===0){
+  view('Check your power','Use the charger and a hard, ventilated surface. No Apple Account, external monitor or Windows PC is required.',s.conflict?'Another sleep override is active. Resolve it before installing.':demo?'This preview uses simulated readings.':ok?'':'Connect power and charge to at least 15% to continue.',s.enabled?'Review mode':'Continue',[item('Power adapter',s.ac?'Connected':s.ac===false?'Unplugged':'Unknown',s.ac),item('Battery',s.battery==null?'Unknown':s.battery+'%',s.battery>=15)]);
+  $('proceed').disabled=!ok&&!s.enabled;
+ }else if(step===1){
+  view(s.enabled?'Review closed-lid mode':'Enable closed-lid mode','The Mac stays awake on power even if you quit Lidline. The helper restores normal sleep when unplugged or below 15% charge.',s.error||(demo?'The preview will not install anything.':s.enabled?'Switch the mode off to remove the helper.':'macOS will ask for administrator approval. The setting affects every user.'),s.busy?'Checking…':s.enabled?'See lid test':demo?'Simulate enabling':'Enable mode',[item('Helper',s.busy?'Working…':s.enabled?'Installed':'Off',s.enabled),item('Sleep override',s.active&&ok?'Active':'Inactive',s.active&&ok)]);
+  $('proceed').disabled=s.busy||(!ok&&!s.enabled)
+ }else{
+  view('Try the lid test','Lock your Mac with Control–Command–Q. Close the lid on charger power and check a running task from another device after a minute. Reopen it if the connection drops.', 'Turn the mode off before putting your Mac in a bag. Unplugging restores normal sleep.','Open dashboard',[item('Power policy',s.active&&ok?'Awake on power':'Check settings',s.active&&ok)])
+ }
+}
+function showGuide(){step=0;manual=false;waitingForHelper=false;walk();$('guide').showModal()}
+function firstRun(){
+ if(autoShown||$('guide').open)return;
+ autoShown=true;
+ if(native&&!state.welcomed&&!state.enabled&&!state.conflict)showGuide();
+ if(fleet&&nodes.length&&nodes[0].welcome)showGuide();
+}
+async function dismissGuide(){
+ $('guide').close();$('account').value='';prepare();
+ if(native)native.postMessage('welcomed');
+ if(fleet)try{await fetch('welcome',{method:'POST',headers:{'X-Lidline':'1'}})}catch{}
+}
+$('guide').oncancel=e=>{e.preventDefault();dismissGuide()};
+setup.onclick=showGuide;$('skip').onclick=dismissGuide;$('back').onclick=()=>{step--;walk()};
+async function recheck(){
+ txt('retry','Checking…');
+ try{const r=await fetch('status',{cache:'no-store'});nodes=await r.json()}catch{nodes=[]}
+ draw();walk()
+}
+$('retry').onclick=()=>{if(step===1&&!manual&&nodes.some(n=>n.online)){manual=true;walk()}else recheck()};
+$('proceed').onclick=async()=>{
+ if(step===2){dismissGuide();return}
+ if(step===1&&!fleet&&!state.enabled){
+  if(native){waitingForHelper=true;native.postMessage('install');return}
+  state.enabled=true;draw();
+ }
+ if(step===1&&fleet&&!nodes.some(n=>n.online)){await recheck();if(!nodes.some(n=>n.online))return}
+ step++;walk()
+};
+function syncGuide(){
+ firstRun();
+ if(!$('guide').open)return;
+ if(waitingForHelper&&state.enabled&&!state.busy){waitingForHelper=false;step=2}
+ walk();
+}
+
 draw();if(windowsApp)poll();if(native)native.postMessage('ready');
 </script></body></html>
